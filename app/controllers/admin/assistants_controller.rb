@@ -8,12 +8,7 @@ class Admin::AssistantsController < ApplicationController
   def ingest
     if params[:file].present?
       uploaded = params[:file]
-      count = IngestionService.call(
-        @assistant,
-        uploaded.path,
-        source_name: uploaded.original_filename,
-        attachable: uploaded
-      )
+      count = IngestionService.call(@assistant, uploaded.path, source_name: uploaded.original_filename)
       redirect_to admin_root_path,
                   notice: "Ingested #{count} passages from #{uploaded.original_filename}."
     else

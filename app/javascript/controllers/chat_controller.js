@@ -113,25 +113,17 @@ export default class extends Controller {
   }
 
   sourceElement(source) {
-    const title = source.title || source
-    const url = source.url
-    const element = url ? document.createElement("a") : document.createElement("span")
-    element.className = url ? "source-button" : "source-button source-button--disabled"
-
-    if (url) {
-      element.href = url
-      element.target = "_blank"
-      element.rel = "noopener"
-      element.setAttribute("aria-label", `Open source document: ${title}`)
-    } else {
-      element.setAttribute("aria-label", `Source document unavailable: ${title}`)
-    }
-
+    const element = document.createElement("a")
+    element.className = "source-button"
+    element.href = source.url
+    element.target = "_blank"
+    element.rel = "noopener"
+    element.setAttribute("aria-label", `Open source document: ${source.title}`)
     element.innerHTML = this.documentIcon()
 
     const label = document.createElement("span")
     label.className = "source-button__label"
-    label.textContent = title
+    label.textContent = source.title
     element.append(label)
 
     return element

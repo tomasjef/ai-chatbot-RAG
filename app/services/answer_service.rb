@@ -6,7 +6,6 @@ class AnswerService
   end
 
   def call(assistant, question, entries, conversation_history = [])
-    entries = document_entries(entries)
     return missing_information_response if entries.empty?
 
     response = client.chat(parameters: chat_parameters(assistant, question, entries, conversation_history))
@@ -44,10 +43,6 @@ class AnswerService
 
   def reasoning_effort
     ENV["ANSWER_REASONING_EFFORT"].presence
-  end
-
-  def document_entries(entries)
-    Array(entries).select { |entry| entry.document&.pdf&.attached? }
   end
 
   def missing_information_response
@@ -118,12 +113,9 @@ class AnswerService
     PROMPT
   end
 
+  # AskHalo has already cleaned and capped the history
   def conversation_history_text(conversation_history)
-    Array(conversation_history).last(8).map do |message|
-      role = message["role"] || message[:role]
-      content = message["content"] || message[:content]
-      "#{role}: #{content}"
-    end.join("\n").presence || "None"
+    conversation_history.map { |message| "#{message["role"]}: #{message["content"]}" }.join("\n").presence || "None"
   end
 
   def client

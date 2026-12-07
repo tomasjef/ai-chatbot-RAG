@@ -1,39 +1,23 @@
 require "test_helper"
-require "stringio"
 
 class RetrievalServiceTest < ActiveSupport::TestCase
-  test "retrieves only entries backed by attached PDF documents" do
-    assistant = assistants(:one)
-    document = documents(:one)
-    document.pdf.attach(io: StringIO.new("%PDF-1.4\n"), filename: "terms.pdf", content_type: "application/pdf")
+  test "returns the passages nearest to the question, closest first" do
+    near = knowledge_entries(:one)
+    near.update!(document: documents(:one), embedding: vector(1.0, 0.0), title: "Near")
+    far = near.dup
+    far.update!(embedding: vector(0.0, 1.0), title: "Far")
 
-    document_entry = knowledge_entries(:one)
-    document_entry.update!(
-      document: document,
-      embedding: vector,
-      title: "Uploaded PDF passage"
-    )
-
-    KnowledgeEntry.new(
-      assistant: assistant,
-      title: "Source-less passage",
-      content: "This should never be used.",
-      category: "curated",
-      embedding: vector
-    ).save!(validate: false)
-
-    query_vector = vector
-    with_singleton_method(EmbeddingService, :call, ->(_question) { query_vector }) do
-      results = RetrievalService.call(assistant, "What does the document say?", limit: 5)
-
-      assert_equal [ document_entry ], results
+    query = vector(1.0, 0.1)
+    with_singleton_method(EmbeddingService, :call, ->(_question) { query }) do
+      assert_equal [ near, far ], RetrievalService.call(assistants(:one), "Question", limit: 5)
+      assert_equal [ near ], RetrievalService.call(assistants(:one), "Question", limit: 1)
     end
   end
 
   private
 
-  def vector
-    @vector ||= Array.new(1_536, 0.0).tap { |values| values[0] = 1.0 }
+  def vector(first, second)
+    Array.new(1_536, 0.0).tap { |values| values[0], values[1] = first, second }
   end
 
   def with_singleton_method(object, method_name, replacement)

@@ -1,5 +1,4 @@
 require "test_helper"
-require "stringio"
 
 class AnswerServiceTest < ActiveSupport::TestCase
   test "returns a bounded fallback when no uploaded document sources are available" do
@@ -94,8 +93,6 @@ class AnswerServiceTest < ActiveSupport::TestCase
 
   def pdf_backed_entry
     document = documents(:one)
-    document.pdf.attach(io: StringIO.new("%PDF-1.4\n"), filename: "terms.pdf", content_type: "application/pdf")
-
     knowledge_entries(:one).tap do |entry|
       entry.update!(document: document, title: "Transfer limit source", content: "The transfer limit is GBP 25,000.")
     end

@@ -1,5 +1,4 @@
 require "test_helper"
-require "stringio"
 
 class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
   TOKEN = "test-api-token"
@@ -161,17 +160,6 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
     assert_includes prompt, "<customer_message>\nAnd for international ones?\n</customer_message>"
   end
 
-  test "keeps a citation whose PDF is missing, without a url" do
-    entry = pdf_backed_entry
-    entry.document.update!(filename: "not_bundled.pdf")
-    entry.document.pdf.purge
-
-    with_stubbed_ask_halo(used_entries: [ entry ], retrieved: [ entry ]) { post_answer({ question: "Hi" }) }
-
-    assert_response :success
-    assert_equal [ { "document" => "not_bundled.pdf", "passage" => entry.title, "url" => nil } ], response.parsed_body["sources"]
-  end
-
   private
 
   def post_answer(body, token: TOKEN, headers: { "Authorization" => "Bearer #{token}" })
@@ -187,7 +175,7 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
   def pdf_backed_entry
     document = documents(:one)
     document.update!(filename: "halo_payments_limits_and_fees.pdf")
-    document.pdf.attach(io: StringIO.new("%PDF-1.4\n"), filename: document.filename, content_type: "application/pdf")
+    document.create_stored_file!(data: "%PDF-1.4\n")
 
     knowledge_entries(:one).tap do |entry|
       entry.update!(
