@@ -58,6 +58,15 @@ class AnswerServiceTest < ActiveSupport::TestCase
 
       assert_equal "gpt-6-luna", parameters[:model]
       assert_equal "low", parameters[:reasoning_effort]
+      assert_not parameters.key?(:temperature), "rejected by reasoning models unless effort is none"
+    end
+  end
+
+  test "keeps temperature when reasoning effort is none" do
+    with_env("ANSWER_MODEL" => "gpt-6-luna", "ANSWER_REASONING_EFFORT" => "none") do
+      parameters = capture_parameters { AnswerService.call(assistants(:one), "Fee?", [ pdf_backed_entry ]) }
+
+      assert_equal 0.2, parameters[:temperature]
     end
   end
 

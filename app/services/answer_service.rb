@@ -24,7 +24,6 @@ class AnswerService
   def chat_parameters(assistant, question, entries, conversation_history)
     parameters = {
       model: model,
-      temperature: 0.2,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system_prompt(assistant) },
@@ -33,6 +32,8 @@ class AnswerService
     }
     # Only for reasoning models; older models reject the parameter
     parameters[:reasoning_effort] = reasoning_effort if reasoning_effort
+    # Reasoning models accept only the default temperature once they reason
+    parameters[:temperature] = 0.2 if reasoning_effort.nil? || reasoning_effort == "none"
     parameters
   end
 
