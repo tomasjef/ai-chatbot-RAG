@@ -4,24 +4,22 @@ raise "Missing source PDFs in db/source_pdfs/halo" if source_paths.empty?
 halo = Assistant.find_or_initialize_by(name: Assistant::ACTIVE_NAME)
 halo.system_prompt = Assistant::DEFAULT_SYSTEM_PROMPT
 halo.save!
-puts "Created assistant: #{halo.name}"
-
-total_count = 0
-document_count = 0
+puts "Saved assistant #{halo.name} with the current system prompt"
 
 source_paths.each do |source_path|
-  path = Pathname.new(source_path)
-  filename = path.basename.to_s
+  filename = File.basename(source_path)
+  existing = halo.documents.find_by(filename: filename)
 
-  if halo.documents.exists?(filename: filename)
-    puts "Skipped #{filename}; already ingested"
+  # Unchanged PDFs are skipped, so seeding again costs nothing; a changed one is loaded afresh
+  if existing&.stored_file&.data == File.binread(source_path)
+    puts "Unchanged #{filename}"
     next
   end
 
-  count = IngestionService.call(halo, path, source_name: filename)
-  total_count += count
-  document_count += 1
-  puts "Ingested #{count} passages from #{filename}"
+  # One transaction, so a failed reload keeps the old version instead of leaving nothing
+  count = ApplicationRecord.transaction do
+    existing&.destroy!
+    IngestionService.call(halo, source_path, source_name: filename)
+  end
+  puts "#{existing ? "Reloaded" : "Loaded"} #{filename}: #{count} passages"
 end
-
-puts "Ingested #{total_count} passages from #{document_count} new source PDFs"
