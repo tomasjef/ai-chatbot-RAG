@@ -1,0 +1,138 @@
+name: Evals
+
+# Asks a freshly seeded Halo the golden questions and scores the answers with halo-evals.
+# Pull requests run the smoke set (every safety case plus 10 others); master and manual runs
+# run all 45 cases. The Markdown report goes to the job summary.
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+    inputs:
+      evals_ref:
+        description: halo-evals branch, tag or commit
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    # Fork and Dependabot pull requests get no secrets, so there is no OpenAI key to run with
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      # Development, not test: the test environment deliberately blocks real OpenAI calls
+      RAILS_ENV: development
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      HALO_BASE_URL: http://localhost:3000
+      # A full run is about 66 calls; keep the API rate limit out of the way
+      API_RATE_LIMIT_MAX: "1000"
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
+
+      - name: Checkout Halo
+        uses: actions/checkout@v6
+
+      - name: Checkout halo-evals
+        uses: actions/checkout@v6
+        with:
+          repository: tomasjef/halo-evals
+          ref: ${{ inputs.evals_ref || 'main' }}
+          path: halo-evals
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: halo-evals/uv.lock
+
+      - name: Check the OpenAI key is available
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Add an OPENAI_API_KEY repository secret to run evals."
+            exit 1
+          fi
+
+      - name: Create and seed the database
+        # Seeding embeds the five PDFs, the same path a fresh deploy takes
+        run: bin/rails db:prepare db:seed
+
+      - name: Start Halo
+        run: |
+          # A throwaway token for this job only; it never leaves the runner
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "HALO_API_TOKEN=$token" >> "$GITHUB_ENV"
+          HALO_API_TOKEN=$token bin/rails server -p 3000 > log/server.log 2>&1 &
+          # 401 without a token means the app is up and the API is wired
+          for _ in $(seq 1 60); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HALO_BASE_URL/api/v1/answers" || true)
+            [ "$status" = "401" ] && exit 0
+            sleep 2
+          done
+          echo "::error::Halo did not start"
+          cat log/server.log
+          exit 1
+
+      - name: Install halo-evals
+        working-directory: halo-evals
+        run: uv sync --locked
+
+      - name: Ask Halo
+        working-directory: halo-evals
+        run: uv run halo-evals run ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
+
+      - name: Score
+        working-directory: halo-evals
+        run: |
+          # Report only for now: exit 1 means a gate was missed, which the current baseline does.
+          # Exit 2 (harness or judge setup error) still fails the job.
+          set +e
+          uv run halo-evals score results/runs/*.json
+          code=$?
+          set -e
+          cat results/scored/*.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 1 ]; then
+            echo "::warning::Some eval gates were missed; see the job summary."
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-results
+          path: |
+            halo-evals/results/
+            log/server.log
+          if-no-files-found: ignore
+          retention-days: 30
