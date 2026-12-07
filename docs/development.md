@@ -14,7 +14,7 @@ Seeding loads the five PDFs in `db/source_pdfs/halo`. A PDF is loaded again only
 ## Access
 
 - **The chat is open to anyone.** Setting `DEMO_PASSWORD` locks it behind a password; the live demo leaves it unset.
-- **The admin page `/admin` is behind `ADMIN_PASSWORD`.** It lets you upload PDFs and edit the system prompt. Both cost OpenAI calls and change what every visitor sees. Locally the login defaults to `admin` / `halo-demo`.
+- **The admin page `/admin` is behind `ADMIN_PASSWORD`.** It lets you upload and delete PDFs. Uploads cost OpenAI calls, and both change what every visitor sees. Locally the login defaults to `admin` / `halo-demo`; in production the page refuses to open until `ADMIN_PASSWORD` is set.
 - **Rate limits:** chat questions are limited per IP (`ASK_RATE_LIMIT_MAX`, default 20 an hour), and the API has its own limit (`API_RATE_LIMIT_MAX`).
 
 ## The system prompt lives in the database
