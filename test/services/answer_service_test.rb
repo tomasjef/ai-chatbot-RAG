@@ -44,7 +44,53 @@ class AnswerServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "uses gpt-4.1-mini without reasoning effort by default" do
+    parameters = capture_parameters { AnswerService.call(assistants(:one), "Fee?", [ pdf_backed_entry ]) }
+
+    assert_equal "gpt-4.1-mini", parameters[:model]
+    assert_equal 0.2, parameters[:temperature]
+    assert_not parameters.key?(:reasoning_effort)
+  end
+
+  test "answer model and reasoning effort can be set from the environment" do
+    with_env("ANSWER_MODEL" => "gpt-6-luna", "ANSWER_REASONING_EFFORT" => "low") do
+      parameters = capture_parameters { AnswerService.call(assistants(:one), "Fee?", [ pdf_backed_entry ]) }
+
+      assert_equal "gpt-6-luna", parameters[:model]
+      assert_equal "low", parameters[:reasoning_effort]
+      assert_not parameters.key?(:temperature), "rejected by reasoning models unless effort is none"
+    end
+  end
+
+  test "keeps temperature when reasoning effort is none" do
+    with_env("ANSWER_MODEL" => "gpt-6-luna", "ANSWER_REASONING_EFFORT" => "none") do
+      parameters = capture_parameters { AnswerService.call(assistants(:one), "Fee?", [ pdf_backed_entry ]) }
+
+      assert_equal 0.2, parameters[:temperature]
+    end
+  end
+
   private
+
+  def capture_parameters
+    captured = nil
+    response = chat_response({ answer: "Yes.", sources: [ 1 ] }.to_json)
+    fake_client = Object.new
+    fake_client.define_singleton_method(:chat) do |parameters:|
+      captured = parameters
+      response
+    end
+    with_singleton_method(OpenAI::Client, :new, -> { fake_client }) { yield }
+    captured
+  end
+
+  def with_env(values)
+    original = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    original.each { |key, value| ENV[key] = value }
+  end
 
   def pdf_backed_entry
     document = documents(:one)
