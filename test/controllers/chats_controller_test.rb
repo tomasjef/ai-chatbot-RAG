@@ -60,8 +60,8 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, chat_controller.css("form[action='#{ask_path}']").size
   end
 
-  test "ask accepts recent browser session conversation history" do
-    captured_history = nil
+  test "ask uses the earlier questions from the browser's chat history" do
+    captured_earlier = nil
     captured_retrieval_question = nil
     history = [
       { role: "user", content: "Tell me about account plans" },
@@ -72,8 +72,8 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
       captured_retrieval_question = question
       []
     }) do
-      with_singleton_method(AnswerService, :call, ->(_assistant, _question, _entries, conversation_history) {
-        captured_history = conversation_history
+      with_singleton_method(AnswerService, :call, ->(_assistant, _question, _entries, earlier_questions) {
+        captured_earlier = earlier_questions
         { answer: "Halo Plus costs 4 pounds a month.", used_entries: [] }
       }) do
         post ask_url, params: {
@@ -84,7 +84,7 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_equal "Tell me about account plans", captured_history.first["content"]
+    assert_equal [ "Tell me about account plans" ], captured_earlier
     assert_includes captured_retrieval_question, "Tell me about account plans"
     assert_includes captured_retrieval_question, "What about Plus?"
   end
