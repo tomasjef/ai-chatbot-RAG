@@ -61,6 +61,7 @@
                 placeholder: "Ask about your account…",
                 class: "halo-ask__input",
                 autocomplete: "off",
+                maxlength: AskHalo::QUESTION_LIMIT,
                 data: { chat_target: "input" } %>
           <%= f.submit "Ask", class: "halo-ask__button" %>
         <% end %>
@@ -140,6 +141,7 @@
                 placeholder: "Ask a follow-up…",
                 class: "halo-ask__input",
                 autocomplete: "off",
+                maxlength: AskHalo::QUESTION_LIMIT,
                 data: { chat_target: "input" } %>
           <%= f.submit "Ask", class: "halo-ask__button" %>
         <% end %>

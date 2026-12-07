@@ -27,6 +27,8 @@ module Api
 
         result = AskHalo.call(question: question, history: answer_params[:history])
         render json: payload(result)
+      rescue AskHalo::QuestionTooLong
+        render_error("question_too_long", :unprocessable_entity)
       rescue Faraday::Error => e
         Rails.logger.warn("API answer failed: #{e.class} - #{e.message}")
         render_error("upstream_failed", :bad_gateway)

@@ -10,6 +10,13 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".message__body", text: /can't answer right now/
   end
 
+  test "an over-long question gets a clear message" do
+    post ask_path, params: { question: "x" * (AskHalo::QUESTION_LIMIT + 1) }
+
+    assert_response :success
+    assert_select ".message__body", text: /keep your question under 1,000 characters/
+  end
+
   test "admin gets a clear message for a file that is not a readable PDF" do
     file = Rack::Test::UploadedFile.new(StringIO.new("not a pdf"), "application/pdf", original_filename: "notes.pdf")
 

@@ -56,6 +56,15 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "rejects an over-long question without calling OpenAI" do
+    with_singleton_method(RetrievalService, :call, ->(*) { raise Minitest::Assertion, "OpenAI must not be called" }) do
+      post_answer({ question: "x" * (AskHalo::QUESTION_LIMIT + 1) })
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal({ "error" => "question_too_long" }, response.parsed_body)
+  end
+
   test "ignores history that is not a list of messages" do
     pdf_backed_entry
 
