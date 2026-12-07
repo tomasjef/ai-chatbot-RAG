@@ -10,98 +10,67 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_101032) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
 
-  create_table "active_storage_attachments", force: :cascade do |t|
-    t.bigint "blob_id", null: false
-    t.datetime "created_at", null: false
-    t.string "name", null: false
-    t.bigint "record_id", null: false
-    t.string "record_type", null: false
-    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
-    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
-  end
-
-  create_table "active_storage_blobs", force: :cascade do |t|
-    t.bigint "byte_size", null: false
-    t.string "checksum"
-    t.string "content_type"
-    t.datetime "created_at", null: false
-    t.string "filename", null: false
-    t.string "key", null: false
-    t.text "metadata"
-    t.string "service_name", null: false
-    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
-  end
-
-  create_table "active_storage_variant_records", force: :cascade do |t|
-    t.bigint "blob_id", null: false
-    t.string "variation_digest", null: false
-    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
-  end
-
   create_table "assistants", force: :cascade do |t|
-    t.datetime "created_at", null: false
     t.string "name"
     t.text "system_prompt"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
 
   create_table "document_files", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.binary "data", null: false
     t.bigint "document_id", null: false
+    t.binary "data", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["document_id"], name: "index_document_files_on_document_id", unique: true
   end
 
   create_table "documents", force: :cascade do |t|
     t.bigint "assistant_id", null: false
-    t.datetime "created_at", null: false
     t.string "filename"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["assistant_id"], name: "index_documents_on_assistant_id"
   end
 
   create_table "knowledge_entries", force: :cascade do |t|
-    t.bigint "assistant_id", null: false
-    t.string "category"
-    t.text "content"
-    t.datetime "created_at", null: false
-    t.bigint "document_id"
-    t.vector "embedding", limit: 1536
     t.string "title"
+    t.text "content"
+    t.vector "embedding", limit: 1536
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "assistant_id", null: false
+    t.bigint "document_id"
     t.index ["assistant_id"], name: "index_knowledge_entries_on_assistant_id"
     t.index ["document_id"], name: "index_knowledge_entries_on_document_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
     t.binary "channel", null: false
-    t.bigint "channel_hash", null: false
-    t.datetime "created_at", null: false
     t.binary "payload", null: false
+    t.datetime "created_at", null: false
+    t.bigint "channel_hash", null: false
     t.index ["channel"], name: "index_solid_cable_messages_on_channel"
     t.index ["channel_hash"], name: "index_solid_cable_messages_on_channel_hash"
     t.index ["created_at"], name: "index_solid_cable_messages_on_created_at"
   end
 
   create_table "solid_cache_entries", force: :cascade do |t|
-    t.integer "byte_size", null: false
-    t.datetime "created_at", null: false
     t.binary "key", null: false
-    t.bigint "key_hash", null: false
     t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
     t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
     t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
     t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
-  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "document_files", "documents", on_delete: :cascade
   add_foreign_key "documents", "assistants"
   add_foreign_key "knowledge_entries", "assistants"

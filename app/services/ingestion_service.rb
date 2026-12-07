@@ -22,7 +22,6 @@ class IngestionService
           document: document,
           title: "#{source_name} (part #{index})",
           content: chunk,
-          category: "document",
           embedding: embedding
         )
       end
