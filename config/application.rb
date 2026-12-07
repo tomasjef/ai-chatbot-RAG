@@ -20,6 +20,9 @@ module AiChatbotRag
       "application.scss" => "application.css"
     }
 
+    # Halo only stores PDFs and never resizes images, so it needs no image processor
+    config.active_storage.variant_processor = :disabled
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
