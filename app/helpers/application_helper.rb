@@ -1,41 +1,16 @@
 module ApplicationHelper
+  # The cited passages as { title:, url: }, for the page and for the chat history kept in the browser
   def source_payload(entries)
-    Array(entries).filter_map do |entry|
-      url = source_document_url(entry)
-      next if url.blank?
-
-      {
-        title: entry.title,
-        url: url
-      }
-    end
+    entries.map { |entry| { title: entry.title, url: document_path(entry.document) } }
   end
 
   def source_button(source)
-    label = source[:title] || source["title"]
-    url = source[:url] || source["url"]
-    classes = [ "source-button" ]
-    classes << "source-button--disabled" if url.blank?
-
-    content = safe_join([
-      document_icon,
-      tag.span(label, class: "source-button__label")
-    ])
-
-    if url.present?
-      link_to(content, url, class: classes, target: "_blank", rel: "noopener", aria: { label: "Open source document: #{label}" })
-    else
-      tag.span(content, class: classes, aria: { label: "Source document unavailable: #{label}" })
-    end
+    content = safe_join([ document_icon, tag.span(source[:title], class: "source-button__label") ])
+    link_to(content, source[:url], class: "source-button", target: "_blank", rel: "noopener",
+      aria: { label: "Open source document: #{source[:title]}" })
   end
 
   private
-
-  def source_document_url(entry)
-    return unless entry.document&.source_available?
-
-    document_path(entry.document)
-  end
 
   def document_icon
     tag.svg(

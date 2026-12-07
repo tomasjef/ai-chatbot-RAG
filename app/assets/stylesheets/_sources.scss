@@ -49,16 +49,6 @@
   }
 }
 
-.source-button--disabled {
-  cursor: default;
-  opacity: .72;
-
-  &:hover {
-    border-color: var(--line);
-    color: var(--ink-soft);
-  }
-}
-
 .source-button__icon {
   flex: 0 0 auto;
   width: 11px;

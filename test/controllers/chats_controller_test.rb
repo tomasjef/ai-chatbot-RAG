@@ -1,5 +1,4 @@
 require "test_helper"
-require "stringio"
 
 class AssistantsControllerTest < ActionDispatch::IntegrationTest
   test "should get assistant" do
@@ -92,7 +91,7 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
 
   test "ask renders source buttons through the app document route" do
     document = documents(:one)
-    document.pdf.attach(io: StringIO.new("%PDF-1.4\n"), filename: "uploaded_terms.pdf", content_type: "application/pdf")
+    document.create_stored_file!(data: "%PDF-1.4\n")
     entry = knowledge_entries(:one)
     entry.update!(document: document)
 
@@ -107,13 +106,12 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Sources"
     assert_includes response.body, document_path(document)
-    refute_includes response.body, rails_blob_path(document.pdf, disposition: "inline")
     assert_includes response.body, "source-button__icon"
   end
 
   test "document PDFs require demo password when demo protection is configured" do
     document = documents(:one)
-    document.pdf.attach(io: StringIO.new("%PDF-1.4\n"), filename: "terms.pdf", content_type: "application/pdf")
+    document.create_stored_file!(data: "%PDF-1.4\n")
 
     with_demo_credentials(password: "secret") do
       get document_url(document)
@@ -124,7 +122,7 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
   test "document PDFs open inline with valid demo credentials" do
     document = documents(:one)
     uploaded_pdf = "%PDF-1.4\nuploaded source pdf\n%%EOF\n"
-    document.pdf.attach(io: StringIO.new(uploaded_pdf), filename: "terms.pdf", content_type: "application/pdf")
+    document.create_stored_file!(data: uploaded_pdf)
 
     with_demo_credentials(username: "portfolio", password: "secret") do
       get document_url(document), headers: {
@@ -136,18 +134,6 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/pdf", response.media_type
     assert_includes response.headers["Content-Disposition"], "inline"
     assert_equal uploaded_pdf, response.body
-  end
-
-  test "seeded document PDFs fall back to bundled source files" do
-    document = documents(:one)
-    document.update!(filename: "halo_payments_limits_and_fees.pdf")
-
-    get document_url(document)
-
-    assert_response :success
-    assert_equal "application/pdf", response.media_type
-    assert_includes response.headers["Content-Disposition"], "inline"
-    assert_includes response.body, "%PDF"
   end
 
   private

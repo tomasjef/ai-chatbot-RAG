@@ -2,7 +2,7 @@ require "test_helper"
 require "tempfile"
 
 class IngestionServiceTest < ActiveSupport::TestCase
-  test "creates a pdf backed document and entries from extracted chunks" do
+  test "saves the document, its PDF and its passages" do
     assistant = assistants(:one)
     embedding = vector
     pdf = Tempfile.new([ "source", ".pdf" ])
@@ -22,7 +22,6 @@ class IngestionServiceTest < ActiveSupport::TestCase
 
     assert_equal [ [ "First chunk", "Second chunk" ] ], batches, "all passages embedded in one request"
     document = assistant.documents.find_by!(filename: "source.pdf")
-    assert_predicate document.pdf, :attached?
     assert_equal "%PDF-1.4\n", document.stored_file.data, "a lasting copy of the PDF is kept in the database"
     assert_equal [ "source.pdf (part 1)", "source.pdf (part 2)" ],
       document.knowledge_entries.order(:title).pluck(:title)

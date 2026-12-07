@@ -1,6 +1,13 @@
 require_relative "boot"
 
-require "rails/all"
+require "rails"
+# Only the parts of Rails that Halo uses: no file uploads framework, email or rich text
+require "active_record/railtie"
+require "active_job/railtie"
+require "action_controller/railtie"
+require "action_view/railtie"
+require "action_cable/engine"
+require "rails/test_unit/railtie"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -19,9 +26,6 @@ module AiChatbotRag
     config.dartsass.builds = {
       "application.scss" => "application.css"
     }
-
-    # Halo only stores PDFs and never resizes images, so it needs no image processor
-    config.active_storage.variant_processor = :disabled
 
     # Configuration for the application, engines, and railties goes here.
     #

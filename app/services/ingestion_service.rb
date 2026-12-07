@@ -1,18 +1,16 @@
-require "stringio"
-
+# Reads a PDF, splits it into passages, embeds them and saves the document with its passages.
+# Everything is saved in one transaction, so a failed upload leaves nothing half-indexed.
 class IngestionService
-  def self.call(assistant, file_path, source_name:, attachable: nil)
-    new.call(assistant, file_path, source_name: source_name, attachable: attachable)
+  def self.call(assistant, file_path, source_name:)
+    new.call(assistant, file_path, source_name: source_name)
   end
 
-  def call(assistant, file_path, source_name:, attachable: nil)
-    text = PdfTextService.call(file_path)
-    chunks = ChunkingService.call(text)
+  def call(assistant, file_path, source_name:)
+    chunks = ChunkingService.call(PdfTextService.call(file_path))
     embeddings = EmbeddingService.batch(chunks)
 
     ApplicationRecord.transaction do
       document = assistant.documents.create!(filename: source_name)
-      attach_pdf(document, file_path, source_name, attachable)
       document.create_stored_file!(data: File.binread(file_path))
 
       chunks.zip(embeddings).each.with_index(1) do |(chunk, embedding), index|
@@ -27,19 +25,5 @@ class IngestionService
     end
 
     chunks.size
-  end
-
-  private
-
-  def attach_pdf(document, file_path, source_name, attachable)
-    if attachable.present?
-      document.pdf.attach(attachable)
-    else
-      document.pdf.attach(
-        io: StringIO.new(File.binread(file_path)),
-        filename: source_name,
-        content_type: "application/pdf"
-      )
-    end
   end
 end

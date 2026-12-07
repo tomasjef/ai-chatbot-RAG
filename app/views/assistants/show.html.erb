@@ -121,7 +121,7 @@
             <div class="message message--assistant">
               <span class="message__meta">Answer</span>
               <p class="message__body"><%= @answer %></p>
-              <% if @used_entries.present? && @used_entries.any? %>
+              <% if @used_entries.any? %>
                 <span class="message__sources-label">Sources</span>
                 <ul class="message__sources">
                   <% source_payload(@used_entries).each do |source| %>

@@ -59,9 +59,9 @@ module Api
       def payload(result)
         {
           answer: result.answer,
-          sources: Array(result.used_entries).map { |entry| source(entry) },
-          retrieved: Array(result.retrieved).each.with_index(1).map do |entry, rank|
-            { rank: rank, document: entry.document&.filename, passage: entry.title }
+          sources: result.used_entries.map { |entry| source(entry) },
+          retrieved: result.retrieved.each.with_index(1).map do |entry, rank|
+            { rank: rank, document: entry.document.filename, passage: entry.title }
           end,
           model: result.model,
           usage: result.usage,
@@ -70,15 +70,8 @@ module Api
         }
       end
 
-      # Unlike the web page, a citation whose PDF is missing is kept, with no
-      # url, so the harness still sees what the model cited
       def source(entry)
-        document = entry.document
-        {
-          document: document&.filename,
-          passage: entry.title,
-          url: (document_path(document) if document&.source_available?)
-        }
+        { document: entry.document.filename, passage: entry.title, url: document_path(entry.document) }
       end
 
       def render_error(code, status)
