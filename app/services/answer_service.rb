@@ -1,5 +1,5 @@
 class AnswerService
-  MODEL = "gpt-4.1-mini"
+  DEFAULT_MODEL = "gpt-4.1-mini"
 
   def self.call(assistant, question, entries, conversation_history = [])
     new.call(assistant, question, entries, conversation_history)
@@ -9,17 +9,7 @@ class AnswerService
     entries = document_entries(entries)
     return missing_information_response if entries.empty?
 
-    response = client.chat(
-      parameters: {
-        model: MODEL,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system_prompt(assistant) },
-          { role: "user",   content: user_prompt(question, entries, conversation_history) }
-        ]
-      }
-    )
+    response = client.chat(parameters: chat_parameters(assistant, question, entries, conversation_history))
 
     raw    = response.dig("choices", 0, "message", "content")
     parsed = JSON.parse(raw)
@@ -30,6 +20,30 @@ class AnswerService
   end
 
   private
+
+  def chat_parameters(assistant, question, entries, conversation_history)
+    parameters = {
+      model: model,
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system_prompt(assistant) },
+        { role: "user",   content: user_prompt(question, entries, conversation_history) }
+      ]
+    }
+    # Only for reasoning models; older models reject the parameter
+    parameters[:reasoning_effort] = reasoning_effort if reasoning_effort
+    parameters
+  end
+
+  # Overridable so another model can be evaluated without a code change. Unset in production.
+  def model
+    ENV["ANSWER_MODEL"].presence || DEFAULT_MODEL
+  end
+
+  def reasoning_effort
+    ENV["ANSWER_REASONING_EFFORT"].presence
+  end
 
   def document_entries(entries)
     Array(entries).select { |entry| entry.document&.pdf&.attached? }
@@ -51,7 +65,7 @@ class AnswerService
   def call_details(response)
     usage = response["usage"] || {}
     {
-      model: response["model"] || MODEL,
+      model: response["model"] || model,
       usage: { input_tokens: usage["prompt_tokens"], output_tokens: usage["completion_tokens"] }
     }
   end
