@@ -10,6 +10,11 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # Rate limit counters live in the cache, so each test starts from zero
+    setup { Rails.cache.clear }
   end
 end
+
+# Tests stub OpenAI. If one forgets to, the call fails on an unresolvable
+# host instead of reaching the real API with a developer's key.
+OpenAI.configure { |config| config.uri_base = "https://openai.invalid/" }
