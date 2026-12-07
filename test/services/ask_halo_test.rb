@@ -76,6 +76,17 @@ class AskHaloTest < ActiveSupport::TestCase
     end
   end
 
+  test "refuses an over-long question before calling OpenAI" do
+    calls = []
+    with_singleton_method(RetrievalService, :call, ->(*) { calls << :retrieval }) do
+      assert_raises(AskHalo::QuestionTooLong) do
+        AskHalo.call(assistant: assistants(:one), question: "x" * (AskHalo::QUESTION_LIMIT + 1))
+      end
+    end
+
+    assert_empty calls
+  end
+
   private
 
   def with_services(retrieved: [], &block)

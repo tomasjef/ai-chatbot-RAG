@@ -2,13 +2,18 @@
 # and the JSON API, so an evaluation run tests the same code customers use.
 #
 # Errors from OpenAI (Faraday::Error) are left to the caller: the page shows an
-# apology, while the API reports an upstream failure.
+# apology, while the API reports an upstream failure. A question over
+# QUESTION_LIMIT raises QuestionTooLong before anything is sent to OpenAI.
 class AskHalo
   HISTORY_LIMIT = 8
   MESSAGE_LIMIT = 1_000
+  # Far above any real question; stops a pasted document from running up OpenAI costs
+  QUESTION_LIMIT = 1_000
   ROLES = %w[user assistant].freeze
   # Earlier user questions added to the retrieval query, so follow-ups find the right passages
   RETRIEVAL_CONTEXT_QUESTIONS = 3
+
+  class QuestionTooLong < StandardError; end
 
   Result = Data.define(:answer, :used_entries, :retrieved, :model, :usage, :parse_error, :timings_ms)
 
@@ -21,6 +26,9 @@ class AskHalo
   end
 
   def call(question:, history:)
+    # Checked before any OpenAI call
+    raise QuestionTooLong, "question is over #{QUESTION_LIMIT} characters" if question.to_s.length > QUESTION_LIMIT
+
     history = clean_history(history)
 
     retrieved, retrieval_ms = timed { RetrievalService.call(@assistant, retrieval_query(question, history)) }
