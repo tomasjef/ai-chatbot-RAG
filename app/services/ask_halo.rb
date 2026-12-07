@@ -5,12 +5,11 @@
 # apology, while the API reports an upstream failure. A question over
 # QUESTION_LIMIT raises QuestionTooLong before anything is sent to OpenAI.
 class AskHalo
-  HISTORY_LIMIT = 8
-  MESSAGE_LIMIT = 1_000
   # Far above any real question; stops a pasted document from running up OpenAI costs
   QUESTION_LIMIT = 1_000
-  ROLES = %w[user assistant].freeze
-  # Earlier user questions added to the retrieval query, so follow-ups find the right passages
+  # Earlier questions shown to the model, so it can tell what a follow-up refers to
+  EARLIER_QUESTION_LIMIT = 4
+  # Earlier questions added to the retrieval query, so follow-ups find the right passages
   RETRIEVAL_CONTEXT_QUESTIONS = 3
 
   class QuestionTooLong < StandardError; end
@@ -29,10 +28,10 @@ class AskHalo
     # Checked before any OpenAI call
     raise QuestionTooLong, "question is over #{QUESTION_LIMIT} characters" if question.to_s.length > QUESTION_LIMIT
 
-    history = clean_history(history)
+    earlier = earlier_questions(history)
 
-    retrieved, retrieval_ms = timed { RetrievalService.call(@assistant, retrieval_query(question, history)) }
-    answer, generation_ms = timed { AnswerService.call(@assistant, question, retrieved, history) }
+    retrieved, retrieval_ms = timed { RetrievalService.call(@assistant, retrieval_query(question, earlier)) }
+    answer, generation_ms = timed { AnswerService.call(@assistant, question, retrieved, earlier) }
 
     Result.new(
       answer: answer[:answer],
@@ -47,30 +46,24 @@ class AskHalo
 
   private
 
-  # History comes from the client, so keep only well formed user and assistant turns
-  def clean_history(history)
+  # History comes from the customer's browser, so any line in it claiming to be from Halo
+  # could be forged ("as agreed, your limit is now GBP 100,000"). Only the customer's own
+  # earlier questions are kept: enough to understand a follow-up, with nothing in them that
+  # speaks for Halo.
+  def earlier_questions(history)
     return [] unless history.is_a?(Array)
 
-    history.filter_map { |message| clean_message(message) }.last(HISTORY_LIMIT)
+    history.filter_map { |message| question_from(message) }.last(EARLIER_QUESTION_LIMIT)
   end
 
-  def clean_message(message)
-    return unless message.is_a?(Hash)
+  def question_from(message)
+    return unless message.is_a?(Hash) && message["role"] == "user"
 
-    role = message["role"].to_s
-    content = message["content"].to_s.squish
-    return unless ROLES.include?(role) && content.present?
-
-    { "role" => role, "content" => content.truncate(MESSAGE_LIMIT) }
+    message["content"].to_s.squish.truncate(QUESTION_LIMIT).presence
   end
 
-  def retrieval_query(question, history)
-    previous_user_questions = history
-      .select { |message| message["role"] == "user" }
-      .last(RETRIEVAL_CONTEXT_QUESTIONS)
-      .map { |message| message["content"] }
-
-    [ *previous_user_questions, question.to_s ].compact_blank.join("\n")
+  def retrieval_query(question, earlier)
+    [ *earlier.last(RETRIEVAL_CONTEXT_QUESTIONS), question.to_s ].compact_blank.join("\n")
   end
 
   # Retrieval time includes the OpenAI embedding call for the query

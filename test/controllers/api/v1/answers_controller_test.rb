@@ -72,7 +72,7 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_includes @chat_requests.last[:messages].last[:content], "<conversation>\nNone\n</conversation>"
+    assert_includes @chat_requests.last[:messages].last[:content], "<earlier_questions>\nNone\n</earlier_questions>"
   end
 
   # Rate limit
@@ -156,7 +156,8 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
     assert timings.values.all? { |ms| ms.is_a?(Integer) && ms >= 0 }
 
     prompt = @chat_requests.last[:messages].last[:content]
-    assert_includes prompt, "user: Are UK transfers free?\nassistant: Yes, UK bank transfers are free."
+    assert_includes prompt, "<earlier_questions>\n- Are UK transfers free?\n</earlier_questions>"
+    refute_includes prompt, "Yes, UK bank transfers are free."
     assert_includes prompt, "<customer_message>\nAnd for international ones?\n</customer_message>"
   end
 

@@ -5,7 +5,7 @@ class DemoSourceDocumentsTest < ActiveSupport::TestCase
     "Check my balance",
     "Transfer limits",
     "Dispute a charge",
-    "Wire transfer fees",
+    "International payment fees",
     "Lost or stolen card",
     "Reset my PIN"
   ].freeze

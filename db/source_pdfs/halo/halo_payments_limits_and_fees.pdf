@@ -9,7 +9,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Length 2457 >>
+<< /Length 2465 >>
 stream
 BT
 /F1 11 Tf
@@ -85,19 +85,19 @@ T*
 T*
 () Tj
 T*
-(Wire transfer fees) Tj
+(International payment fees) Tj
 T*
 () Tj
 T*
-(HALO uses the phrase wire transfer for international bank transfers and foreign-currency) Tj
+(International payments are transfers to banks outside the UK and foreign-currency) Tj
 T*
-(payments. UK transfers cost GBP 0. International wires show the exchange rate, estimated) Tj
+(payments. UK transfers cost GBP 0. International payments show the exchange rate,) Tj
 T*
-(arrival time, fixed fee, and variable fee in the app before confirmation.) Tj
+(estimated arrival time, fixed fee, and variable fee in the app before confirmation.) Tj
 T*
 () Tj
 T*
-(The fixed fee for an international wire is no more than GBP 9. The variable fee is) Tj
+(The fixed fee for an international payment is no more than GBP 9. The variable fee is) Tj
 T*
 (between 0% and 1.80%, depending on destination, currency, route, and payment partner.) Tj
 T*
@@ -116,7 +116,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
 endobj
 6 0 obj
-<< /Length 330 >>
+<< /Length 331 >>
 stream
 BT
 /F1 11 Tf
@@ -145,11 +145,11 @@ xref
 0000000058 00000 n 
 0000000121 00000 n 
 0000000191 00000 n 
-0000002700 00000 n 
-0000002826 00000 n 
-0000003207 00000 n 
+0000002707 00000 n 
+0000002833 00000 n 
+0000003214 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-3333
+3340
 %%EOF
