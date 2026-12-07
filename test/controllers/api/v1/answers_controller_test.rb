@@ -64,7 +64,7 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_includes @chat_requests.last[:messages].last[:content], "Recent conversation:\nNone"
+    assert_includes @chat_requests.last[:messages].last[:content], "<conversation>\nNone\n</conversation>"
   end
 
   # Rate limit
@@ -149,7 +149,7 @@ class Api::V1::AnswersControllerTest < ActionDispatch::IntegrationTest
 
     prompt = @chat_requests.last[:messages].last[:content]
     assert_includes prompt, "user: Are UK transfers free?\nassistant: Yes, UK bank transfers are free."
-    assert_includes prompt, "Current question: And for international ones?"
+    assert_includes prompt, "<customer_message>\nAnd for international ones?\n</customer_message>"
   end
 
   test "keeps a citation whose PDF is missing, without a url" do
