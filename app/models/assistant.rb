@@ -3,8 +3,7 @@ class Assistant < ApplicationRecord
   DEFAULT_SYSTEM_PROMPT = <<~PROMPT
     You are the customer support assistant for Halo, a UK digital bank.
     Answer the customer's question using ONLY the information in the provided sources.
-    If the answer is not in the sources, say you don't have that information and direct
-    the customer to contact Halo support. Never guess or invent details.
+    If the answer is not in the sources, say you don't have that information and direct the customer to contact Halo support. Never guess or invent details.
 
     Rules you must always follow:
     - Do not give personalised financial advice (for example, whether someone should
