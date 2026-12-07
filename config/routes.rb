@@ -5,6 +5,13 @@ Rails.application.routes.draw do
 
   resources :documents, only: [ :show ]
 
+  # Machine-facing: the evaluation harness asks questions over JSON.
+  namespace :api do
+    namespace :v1 do
+      resources :answers, only: [ :create ]
+    end
+  end
+
   # Admin-facing: manage the HALO knowledge base.
   namespace :admin do
     root "assistants#show"
