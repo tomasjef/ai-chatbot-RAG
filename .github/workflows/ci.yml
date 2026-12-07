@@ -70,7 +70,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres
+        # The schema enables the vector extension, which the plain postgres image lacks
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
