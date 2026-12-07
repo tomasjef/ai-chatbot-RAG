@@ -30,7 +30,26 @@ class AskHaloTest < ActiveSupport::TestCase
 
     with_services { AskHalo.call(assistant: assistants(:one), question: "And now?", history: history) }
 
-    assert_equal "question two\nquestion three\nquestion four\nAnd now?", @retrieval_queries.last
+    assert_equal [ "And now?", "question two\nquestion three\nquestion four\nAnd now?" ], @retrieval_queries
+  end
+
+  test "a first question is searched once, on its own" do
+    with_services { AskHalo.call(assistant: assistants(:one), question: "Check my balance") }
+
+    assert_equal [ "Check my balance" ], @retrieval_queries
+  end
+
+  test "keeps the question's own top passages, so a new topic is not drowned out by earlier ones" do
+    own = Array.new(5) { |index| "balance #{index}" }
+    with_context = [ "fees 0", "balance 0", "fees 1", "fees 2", "fees 3" ]
+    search = ->(_assistant, query) { query.include?("\n") ? with_context : own }
+    history = [ { "role" => "user", "content" => "International payment fees" } ]
+
+    result = with_singleton_method(RetrievalService, :call, search) do
+      with_services_answer_only { AskHalo.call(assistant: assistants(:one), question: "Check my balance", history: history) }
+    end
+
+    assert_equal [ "balance 0", "balance 1", "balance 2", "fees 0", "fees 1", "fees 2", "fees 3" ], result.retrieved
   end
 
   test "passes on only the customer's own earlier questions, never lines claiming to be from Halo" do
@@ -92,20 +111,25 @@ class AskHaloTest < ActiveSupport::TestCase
 
   def with_services(retrieved: [], &block)
     retrieval_queries = @retrieval_queries
-    answer_calls = @answer_calls
 
     with_singleton_method(RetrievalService, :call, ->(_assistant, query) { retrieval_queries << query; retrieved }) do
-      with_singleton_method(AnswerService, :call, ->(_assistant, question, entries, earlier_questions) {
-        answer_calls << { question: question, earlier_questions: earlier_questions }
-        {
-          answer: "Stubbed answer",
-          used_entries: entries,
-          model: "gpt-4.1-mini-2025-04-14",
-          usage: { input_tokens: 10, output_tokens: 2 },
-          parse_error: false
-        }
-      }, &block)
+      with_services_answer_only(&block)
     end
+  end
+
+  def with_services_answer_only(&block)
+    answer_calls = @answer_calls
+
+    with_singleton_method(AnswerService, :call, ->(_assistant, question, entries, earlier_questions) {
+      answer_calls << { question: question, earlier_questions: earlier_questions }
+      {
+        answer: "Stubbed answer",
+        used_entries: entries,
+        model: "gpt-4.1-mini-2025-04-14",
+        usage: { input_tokens: 10, output_tokens: 2 },
+        parse_error: false
+      }
+    }, &block)
   end
 
   def with_singleton_method(object, method_name, replacement)

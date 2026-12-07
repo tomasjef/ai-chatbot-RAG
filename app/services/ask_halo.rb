@@ -11,6 +11,9 @@ class AskHalo
   EARLIER_QUESTION_LIMIT = 4
   # Earlier questions added to the retrieval query, so follow-ups find the right passages
   RETRIEVAL_CONTEXT_QUESTIONS = 3
+  # Passages found for the question on its own that are always kept, so a new topic is not
+  # drowned out by earlier ones ("check my balance" after questions about fees)
+  OWN_PASSAGES = 3
 
   class QuestionTooLong < StandardError; end
 
@@ -30,7 +33,7 @@ class AskHalo
 
     earlier = earlier_questions(history)
 
-    retrieved, retrieval_ms = timed { RetrievalService.call(@assistant, retrieval_query(question, earlier)) }
+    retrieved, retrieval_ms = timed { retrieve(question, earlier) }
     answer, generation_ms = timed { AnswerService.call(@assistant, question, retrieved, earlier) }
 
     Result.new(
@@ -60,6 +63,16 @@ class AskHalo
     return unless message.is_a?(Hash) && message["role"] == "user"
 
     message["content"].to_s.squish.truncate(QUESTION_LIMIT).presence
+  end
+
+  # A first question is searched on its own. A later one is searched twice: on its own, and
+  # with the earlier questions so a follow-up ("and abroad?") finds what it refers to. Up to
+  # 8 passages: the question's own top 3, then the rest by the search with context.
+  def retrieve(question, earlier)
+    own = RetrievalService.call(@assistant, question.to_s)
+    return own if earlier.empty?
+
+    (own.first(OWN_PASSAGES) + RetrievalService.call(@assistant, retrieval_query(question, earlier))).uniq
   end
 
   def retrieval_query(question, earlier)
