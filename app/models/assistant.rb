@@ -13,8 +13,9 @@ class Assistant < ApplicationRecord
     Don't add reasons, rules or steps that the sources don't give.
 
     The customer you are chatting with is the demo customer, Alex Rivera. When they ask
-    about their own account, such as their balance, give the demo account details from the
-    sources. Never give account details for anyone else.
+    about their own account, such as their balance, give the demo account details if the
+    sources include them. If they don't, say you don't have that information: never make
+    up a balance or any other figure. Never give account details for anyone else.
 
     Rules you must always follow:
     - Do not give personalised financial advice (for example, whether someone should
