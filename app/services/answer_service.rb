@@ -24,9 +24,9 @@ class AnswerService
     raw    = response.dig("choices", 0, "message", "content")
     parsed = JSON.parse(raw)
 
-    { answer: parsed["answer"], used_entries: used_entries(parsed["sources"], entries) }
+    { answer: parsed["answer"], used_entries: used_entries(parsed["sources"], entries), parse_error: false, **call_details(response) }
   rescue JSON::ParserError
-    { answer: raw, used_entries: [] }
+    { answer: raw, used_entries: [], parse_error: true, **call_details(response) }
   end
 
   private
@@ -38,7 +38,21 @@ class AnswerService
   def missing_information_response
     {
       answer: "I don't have that information in the uploaded documents. Please contact Halo support for help.",
-      used_entries: []
+      used_entries: [],
+      parse_error: false,
+      # No model call is made, so nothing is billed
+      model: nil,
+      usage: { input_tokens: 0, output_tokens: 0 }
+    }
+  end
+
+  # The dated snapshot that actually answered, and the tokens it billed.
+  # Chat Completions calls them prompt and completion tokens.
+  def call_details(response)
+    usage = response["usage"] || {}
+    {
+      model: response["model"] || MODEL,
+      usage: { input_tokens: usage["prompt_tokens"], output_tokens: usage["completion_tokens"] }
     }
   end
 
