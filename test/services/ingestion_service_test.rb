@@ -30,7 +30,40 @@ class IngestionServiceTest < ActiveSupport::TestCase
     pdf&.unlink
   end
 
+  test "loading a PDF again replaces its file and passages but keeps the document and its id" do
+    assistant = assistants(:one)
+    assert_equal 3, load_pdf(assistant, "%PDF-1.4 old\n", [ "Old one", "Old two", "Old three" ])
+    original_id = assistant.documents.find_by!(filename: "source.pdf").id
+
+    assert_equal 1, load_pdf(assistant, "%PDF-1.4 new\n", [ "New one" ])
+
+    documents = assistant.documents.where(filename: "source.pdf")
+    assert_equal [ original_id ], documents.pluck(:id)
+    assert_equal "%PDF-1.4 new\n", documents.first.stored_file.data
+    assert_equal [ "New one" ], documents.first.knowledge_entries.pluck(:content)
+  end
+
   private
+
+  # Loads a PDF with the given bytes, as if it split into the given passages; returns the passage count
+  def load_pdf(assistant, bytes, passages)
+    pdf = Tempfile.new([ "source", ".pdf" ])
+    pdf.binmode
+    pdf.write(bytes)
+    pdf.rewind
+    embedding = vector
+
+    with_singleton_method(PdfTextService, :call, ->(_path) { "PDF text" }) do
+      with_singleton_method(ChunkingService, :call, ->(_text) { passages }) do
+        with_singleton_method(EmbeddingService, :batch, ->(chunks) { chunks.map { embedding } }) do
+          IngestionService.call(assistant, pdf.path, source_name: "source.pdf")
+        end
+      end
+    end
+  ensure
+    pdf&.close
+    pdf&.unlink
+  end
 
   def vector
     Array.new(1_536, 0.0)

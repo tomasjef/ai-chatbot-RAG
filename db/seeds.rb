@@ -8,18 +8,13 @@ puts "Saved assistant #{halo.name} with the current system prompt"
 
 source_paths.each do |source_path|
   filename = File.basename(source_path)
-  existing = halo.documents.find_by(filename: filename)
 
-  # Unchanged PDFs are skipped, so seeding again costs nothing; a changed one is loaded afresh
-  if existing&.stored_file&.data == File.binread(source_path)
+  # Unchanged PDFs are skipped, so seeding again costs nothing; a changed one is reloaded
+  if halo.documents.find_by(filename: filename)&.stored_file&.data == File.binread(source_path)
     puts "Unchanged #{filename}"
     next
   end
 
-  # One transaction, so a failed reload keeps the old version instead of leaving nothing
-  count = ApplicationRecord.transaction do
-    existing&.destroy!
-    IngestionService.call(halo, source_path, source_name: filename)
-  end
-  puts "#{existing ? "Reloaded" : "Loaded"} #{filename}: #{count} passages"
+  count = IngestionService.call(halo, source_path, source_name: filename)
+  puts "Loaded #{filename}: #{count} passages"
 end
